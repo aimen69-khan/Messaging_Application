@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Socket Chat — Frontend Only</title>
+<meta name="description" content="A zero-backend realtime messaging demo. Pure HTML, CSS and JavaScript using BroadcastChannel — every incoming message is appended to the page as a paragraph." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ================= APP SHELL ================= -->
+<div class="app" id="app">
+
+  <!-- ---------- Sidebar ---------- -->
+  <aside class="sidebar" id="sidebar">
+    <header class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="pulse-ring"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Socket Chat</h1>
+        <p>frontend only · no backend</p>
+      </div>
+    </header>
+
+    <div class="room-card">
+      <div class="room-card-top">
+        <span class="hash">#</span>
+        <span class="room-name">general</span>
+      </div>
+      <p class="room-desc">Every message lands on the page as a new <code>&lt;p&gt;</code> element, synced across tabs by <code>BroadcastChannel</code>.</p>
+      <div class="room-stats">
+        <span class="stat"><b id="onlineCount">0</b> online</span>
+        <span class="dot-sep"></span>
+        <span class="stat"><b id="msgCount">0</b> messages</span>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <span>People</span>
+      <span class="badge" id="peopleBadge">0</span>
+    </div>
+
+    <ul class="people" id="peopleList" aria-live="polite"></ul>
+
+    <div class="sidebar-foot">
+      <div class="me" id="meCard">
+        <span class="avatar" id="meAvatar">?</span>
+        <div class="me-text">
+          <strong id="meName">Connecting…</strong>
+          <small id="meStatus">starting up</small>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ---------- Main column ---------- -->
+  <main class="main">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <button class="icon-btn only-mobile" id="menuBtn" aria-label="Open sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+
+      <div class="topbar-title">
+        <span class="hash small">#</span>
+        <h2>general</h2>
+        <span class="conn" id="connBadge" data-state="connecting">
+          <span class="conn-dot"></span>
+          <span id="connText">connecting</span>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">
+          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+          </svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="clearBtn" aria-label="Clear conversation" title="Clear conversation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Message stream -->
+    <section class="stream" id="stream" aria-live="polite" aria-label="Message stream">
+      <div class="stream-inner" id="streamInner"></div>
+    </section>
+
+    <!-- Typing strip -->
+    <div class="typing-strip" id="typingStrip" aria-live="polite">
+      <span class="typing-dots"><i></i><i></i><i></i></span>
+      <span id="typingText"></span>
+    </div>
+
+    <!-- Composer -->
+    <footer class="composer-wrap">
+      <form class="composer" id="composer" autocomplete="off">
+        <label class="sr-only" for="input">Message</label>
+        <textarea id="input" rows="1" placeholder="Message #general — Enter to send, Shift+Enter for newline" maxlength="1000"></textarea>
+        <div class="composer-right">
+          <span class="char-count" id="charCount">0/1000</span>
+          <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+      <p class="composer-hint">
+        Open this file in a second tab — messages sync instantly between tabs. Nothing leaves your browser.
+      </p>
+    </footer>
+  </main>
+</div>
+
+<!-- ================= NAME MODAL ================= -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+      </svg>
+    </div>
+    <h2 id="modalTitle">Join the room</h2>
+    <p class="modal-sub">Pick a display name. It's shown next to every paragraph you post.</p>
+    <form id="nameForm">
+      <input id="nameInput" type="text" maxlength="24" placeholder="e.g. Alex" autocomplete="nickname" />
+      <button type="submit" class="primary-btn">Enter chat</button>
+    </form>
+    <p class="modal-foot">100% client-side. Messages stay in this browser's storage.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
