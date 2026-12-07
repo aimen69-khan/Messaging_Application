@@ -9,20 +9,6 @@ The defining feature: **every incoming message is appended to the page as a new 
 No virtual DOM, no re-render — the server pushes a frame over the socket and the client calls
 `appendChild()` with a freshly built `<p>` element.
 
----
-
-## Quick start
-
-```bash
-cd socket-chat
-npm install
-npm start
-```
-
-Open **http://localhost:3000** in two browser tabs, pick a name in each, and type.
-Messages appear instantly in both tabs as new paragraphs.
-
----
 
 ## How it works
 
@@ -114,23 +100,6 @@ are queued in an `outbox` and flushed automatically once the socket reopens.
 - **Auto-growing composer** — Enter sends, Shift+Enter adds a newline
 - **Character counter** and disabled send button on empty input
 
----
-
-## Project structure
-
-```
-socket-chat/
-├── package.json
-├── server.js              # Express + ws WebSocket server
-└── public/
-    ├── index.html         # Semantic markup
-    ├── style.css          # Theme variables, layout, animations
-    └── app.js             # WebSocket client + paragraph rendering
-```
-
-Dependencies: `express` (static files) and `ws` (WebSocket server). That's it.
-
----
 
 ## Customising
 
